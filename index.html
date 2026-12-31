@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Budget Dashboard</title>
+  <title>Krispr — Smart storage. Zero waste.</title>
+  <!-- Google Fonts: Playfair Display & Lora -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..600;1,400..600&family=Playfair+Display:wght@500;600;700&display=swap"
     rel="stylesheet"
   />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
       --bg-main: #0b0f14;
@@ -19,950 +21,1006 @@
       --border: #1e2a38;
       --text-main: #e6edf3;
       --text-muted: #8b9bb0;
-      --green: #00c853;
-      --green-soft: rgba(0, 200, 83, 0.14);
-      --red: #ff5252;
-      --red-soft: rgba(255, 82, 82, 0.14);
       --blue: #58a6ff;
       --blue-glow: rgba(88, 166, 255, 0.12);
+      --green: #00c853;
+      --red: #ff5252;
     }
 
     * {
       box-sizing: border-box;
-      margin: 0;
-      padding: 0;
     }
 
     body {
       font-family: 'Lora', Georgia, serif;
       background-color: var(--bg-main);
-      background-image: radial-gradient(circle at 50% -20%, var(--blue-glow), transparent 55%);
+      background-image: radial-gradient(circle at 50% -18%, var(--blue-glow), transparent 55%);
       color: var(--text-main);
       min-height: 100vh;
-      padding: 2rem 1.5rem 3rem;
     }
 
-    header {
-      max-width: 1400px;
-      margin: 0 auto 1.25rem;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 1rem;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 1rem;
-    }
-
-    h1 {
+    .font-display {
       font-family: 'Playfair Display', Georgia, serif;
-      font-size: 2rem;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      color: var(--text-main);
     }
 
-    .summary-bar {
-      display: flex;
-      gap: 1.5rem;
-      flex-wrap: wrap;
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e2a38;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #2f4156;
     }
 
-    .stat { text-align: right; }
-
-    .stat-label {
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
+    /* Dynamic Expiration Card States */
+    .exp-safe {
+      background: linear-gradient(135deg, rgba(0, 200, 83, 0.13) 0%, #121821 75%);
+      border-color: rgba(0, 200, 83, 0.42);
+    }
+    .exp-soon {
+      background: linear-gradient(135deg, rgba(212, 225, 87, 0.14) 0%, #121821 75%);
+      border-color: rgba(212, 225, 87, 0.45);
+    }
+    .exp-warning {
+      background: linear-gradient(135deg, rgba(255, 167, 38, 0.16) 0%, #121821 75%);
+      border-color: rgba(255, 167, 38, 0.5);
+    }
+    .exp-urgent {
+      background: linear-gradient(135deg, rgba(255, 112, 67, 0.2) 0%, #121821 75%);
+      border-color: rgba(255, 112, 67, 0.6);
+    }
+    .exp-today {
+      background: linear-gradient(135deg, rgba(255, 82, 82, 0.24) 0%, #121821 75%);
+      border-color: rgba(255, 82, 82, 0.78);
+      box-shadow: 0 0 18px rgba(255, 82, 82, 0.14);
+    }
+    .exp-expired {
+      background: linear-gradient(135deg, rgba(160, 20, 20, 0.34) 0%, #141013 78%);
+      border-color: rgba(211, 47, 47, 0.85);
     }
 
-    .stat-value {
-      font-family: 'Playfair Display', Georgia, serif;
-      font-size: 1.4rem;
-      font-weight: 600;
-      margin-top: 0.15rem;
-    }
-
-    .stat-value.income { color: var(--green); }
-    .stat-value.expense { color: var(--red); }
-    .stat-value.net { color: var(--blue); }
-
-    /* Tabs & Controls Bar */
-    .top-bar {
-      max-width: 1400px;
-      margin: 0 auto 1.25rem;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.75rem;
-    }
-
-    .tabs {
-      display: inline-flex;
-      background: var(--bg-card);
+    .card-panel {
+      background-color: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 0.25rem;
-      gap: 0.25rem;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     }
 
-    .tab-btn {
-      background: transparent;
-      color: var(--text-muted);
-      border: none;
-      padding: 0.5rem 1.1rem;
+    .input-dark {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
       border-radius: 8px;
-      font-size: 0.88rem;
-      cursor: pointer;
-      margin: 0;
-      transition: background 0.15s, color 0.15s;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input-dark:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.18);
     }
 
-    .tab-btn.active {
-      background: rgba(88, 166, 255, 0.16);
+    .btn-primary {
+      background: var(--green);
+      color: #06130b;
+      font-weight: 600;
+      border-radius: 10px;
+      transition: opacity 0.2s, transform 0.08s;
+    }
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-zone {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 8px;
+      transition: all 0.15s ease;
+    }
+    .btn-zone.active {
+      background-color: rgba(88, 166, 255, 0.16);
+      border-color: var(--blue);
       color: var(--blue);
     }
 
-    .date-filter-wrap {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-size: 0.84rem;
-      color: var(--text-muted);
+    /* Toast Animation */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-
-    .btn-ghost {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      padding: 0.45rem 0.75rem;
-      font-size: 0.8rem;
-      margin: 0;
-      font-weight: 400;
+    .toast-enter {
+      animation: fadeSlideUp 0.2s ease-out forwards;
     }
-
-    .btn-ghost:hover {
-      color: var(--text-main);
-      border-color: var(--blue);
-    }
-
-    .tab-view { display: none; }
-    .tab-view.active { display: block; }
-
-    /* 3-Column Layout: Income | Graphs | Expenses */
-    .dashboard {
-      max-width: 1400px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: 330px 1fr 330px;
-      gap: 1.25rem;
-      align-items: start;
-    }
-
-    .breakdown-grid {
-      max-width: 1400px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.25rem;
-      align-items: start;
-    }
-
-    @media (max-width: 1050px) {
-      .dashboard, .breakdown-grid {
-        grid-template-columns: 1fr;
-      }
-      .stat { text-align: left; }
-    }
-
-    .panel {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 1.25rem;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-    }
-
-    .panel h2 {
-      font-family: 'Playfair Display', Georgia, serif;
-      font-size: 1.25rem;
-      margin-bottom: 1rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .panel h2.income-title { color: var(--green); }
-    .panel h2.expense-title { color: var(--red); }
-    .panel h2.chart-title { color: var(--text-main); }
-
-    /* Forms */
-    .entry-form {
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-      margin-bottom: 1.25rem;
-    }
-
-    .form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.5rem;
-    }
-
-    input, select, button {
-      font-family: 'Lora', Georgia, serif;
-      font-size: 0.88rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg-input);
-      color: var(--text-main);
-      padding: 0.55rem 0.7rem;
-      outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-
-    input:focus, select:focus {
-      border-color: var(--blue);
-      box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.15);
-    }
-
-    button {
-      cursor: pointer;
-      font-weight: 600;
-      border: none;
-      padding: 0.65rem;
-      margin-top: 0.2rem;
-      transition: opacity 0.2s, transform 0.08s;
-    }
-
-    button:active { transform: scale(0.99); }
-
-    .btn-income { background: var(--green); color: #07120a; }
-    .btn-expense { background: var(--red); color: #160707; }
-    .btn-save { background: var(--blue); color: #071019; }
-
-    .btn-income:hover, .btn-expense:hover, .btn-save:hover { opacity: 0.9; }
-
-    /* Transaction Lists */
-    .tx-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 0.55rem;
-      max-height: 520px;
-      overflow-y: auto;
-      padding-right: 0.2rem;
-    }
-
-    .tx-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0.65rem 0.75rem;
-      border-radius: 10px;
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      gap: 0.5rem;
-    }
-
-    .tx-info { min-width: 0; }
-
-    .tx-desc {
-      font-size: 0.9rem;
-      color: var(--text-main);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .tx-meta {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      margin-top: 0.15rem;
-    }
-
-    .tx-right {
-      display: flex;
-      align-items: center;
-      gap: 0.35rem;
-      flex-shrink: 0;
-    }
-
-    .tx-amount.income { color: var(--green); font-weight: 600; font-size: 0.92rem; }
-    .tx-amount.expense { color: var(--red); font-weight: 600; font-size: 0.92rem; }
-
-    .btn-icon {
-      background: transparent;
-      color: var(--text-muted);
-      padding: 0.2rem 0.38rem;
-      font-size: 0.85rem;
-      margin: 0;
-      border-radius: 6px;
-      font-weight: 400;
-    }
-
-    .btn-icon:hover { background: rgba(255, 255, 255, 0.08); }
-    .btn-edit:hover { color: var(--blue); }
-    .btn-delete:hover { color: var(--red); }
-
-    .empty-msg {
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      font-style: italic;
-      text-align: center;
-      padding: 1rem 0;
-    }
-
-    /* Center Graphs */
-    .charts-col {
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-    }
-
-    .chart-wrapper {
-      position: relative;
-      height: 250px;
-      width: 100%;
-    }
-
-    /* Breakdown Tab */
-    .breakdown-search-bar {
-      max-width: 1400px;
-      margin: 0 auto 1.25rem;
-      display: flex;
-      gap: 0.75rem;
-      align-items: center;
-    }
-
-    .breakdown-search-bar input {
-      width: 100%;
-      max-width: 380px;
-    }
-
-    .agg-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 0.7rem;
-    }
-
-    .agg-item {
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 0.75rem 0.85rem;
-    }
-
-    .agg-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 0.5rem;
-      margin-bottom: 0.35rem;
-    }
-
-    .agg-name { font-size: 0.94rem; color: var(--text-main); }
-    .agg-total.income { color: var(--green); font-weight: 600; }
-    .agg-total.expense { color: var(--red); font-weight: 600; }
-
-    .agg-meta {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      margin-bottom: 0.45rem;
-    }
-
-    .bar-track {
-      width: 100%;
-      height: 6px;
-      background: rgba(255, 255, 255, 0.06);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .bar-fill.income { height: 100%; background: var(--green); border-radius: 999px; }
-    .bar-fill.expense { height: 100%; background: var(--red); border-radius: 999px; }
-
-    /* Edit Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 1rem;
-      z-index: 1000;
-    }
-
-    .modal-backdrop.open { display: flex; }
-
-    .modal {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 1.5rem;
-      width: 100%;
-      max-width: 400px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-    }
-
-    .modal h3 {
-      font-family: 'Playfair Display', Georgia, serif;
-      font-size: 1.3rem;
-      margin-bottom: 1rem;
-    }
-
-    .modal-actions {
-      display: flex;
-      gap: 0.5rem;
-      margin-top: 0.5rem;
-    }
-
-    .modal-actions button { flex: 1; }
   </style>
 </head>
-<body>
-  <header>
-    <div>
-      <h1>Budget Ledger</h1>
-      <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 0.25rem;">
-        Simple income &amp; expense tracking with live trendlines
-      </p>
-    </div>
-    <div class="summary-bar">
-      <div class="stat">
-        <div class="stat-label">Total Income</div>
-        <div class="stat-value income" id="totalIncome">$0.00</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Total Expenses</div>
-        <div class="stat-value expense" id="totalExpenses">$0.00</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Net Balance</div>
-        <div class="stat-value net" id="netBalance">$0.00</div>
-      </div>
-    </div>
-  </header>
+<body class="p-4 sm:p-6 lg:p-8">
 
-  <nav class="top-bar">
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="dashboardView">Dashboard</button>
-      <button class="tab-btn" data-tab="breakdownView">Totals &amp; Breakdown</button>
-    </div>
+  <!-- MAIN CONTAINER -->
+  <div class="max-w-7xl mx-auto">
 
-    <div class="date-filter-wrap" id="dateFilterBar">
-      <label for="filterDate">Filter by day:</label>
-      <input type="date" id="filterDate" />
-      <button type="button" class="btn-ghost" id="clearFilterBtn">Show All</button>
-    </div>
-  </nav>
-
-  <!-- TAB 1: DASHBOARD -->
-  <section id="dashboardView" class="tab-view active">
-    <main class="dashboard">
-      <!-- LEFT: INCOME -->
-      <section class="panel">
-        <h2 class="income-title">Income</h2>
-        <form class="entry-form" id="incomeForm">
-          <input type="text" id="incDesc" placeholder="Source (e.g., Paycheck, Refund)" required />
-          <div class="form-row">
-            <input type="number" id="incAmount" step="0.01" min="0.01" placeholder="Amount ($)" required />
-            <input type="date" id="incDate" required />
+    <!-- HEADER -->
+    <header class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#1e2a38] pb-6 mb-6">
+      <div>
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-[#00c853]/15 border border-[#00c853]/40 flex items-center justify-center text-[#00c853]">
+            <!-- Minimalist Leaf / Fresh Icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+            </svg>
           </div>
-          <select id="incCategory">
-            <option value="Work">Work</option>
-            <option value="Side Income">Side Income</option>
-            <option value="Gift / Refund">Gift / Refund</option>
-            <option value="Other">Other</option>
-          </select>
-          <button type="submit" class="btn-income">+ Add Income</button>
-        </form>
-        <ul class="tx-list" id="incomeList"></ul>
-      </section>
+          <h1 class="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#e6edf3]">Krispr</h1>
+        </div>
+        <p class="text-[#8b9bb0] text-sm sm:text-base mt-1.5">Smart storage. Zero waste.</p>
+      </div>
 
-      <!-- MIDDLE: LINE GRAPHS -->
-      <section class="charts-col">
-        <div class="panel">
-          <h2 class="chart-title">Cumulative Cash Flow</h2>
-          <div class="chart-wrapper">
-            <canvas id="netChart"></canvas>
+      <!-- LIVE STATS & PRIMARY ACTION -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
+          <div class="text-left sm:text-right">
+            <div class="text-[11px] uppercase tracking-wider text-[#8b9bb0]">Fridge Value</div>
+            <div id="statFridgeValue" class="font-display text-xl sm:text-2xl font-semibold text-[#58a6ff]">$0.00</div>
+          </div>
+          <div class="text-left sm:text-right">
+            <div class="text-[11px] uppercase tracking-wider text-[#8b9bb0]">Consumed</div>
+            <div id="statConsumedValue" class="font-display text-xl sm:text-2xl font-semibold text-[#00c853]">$0.00</div>
+          </div>
+          <div class="text-left sm:text-right">
+            <div class="text-[11px] uppercase tracking-wider text-[#8b9bb0]">Wasted</div>
+            <div id="statWastedValue" class="font-display text-xl sm:text-2xl font-semibold text-[#ff5252]">$0.00</div>
+          </div>
+          <div class="text-left sm:text-right">
+            <div class="text-[11px] uppercase tracking-wider text-[#8b9bb0]">Expiring Soon</div>
+            <div id="statExpiringSoon" class="font-display text-xl sm:text-2xl font-semibold text-amber-400">0</div>
           </div>
         </div>
-        <div class="panel">
-          <h2 class="chart-title">Income vs. Expenses Over Time</h2>
-          <div class="chart-wrapper">
-            <canvas id="flowChart"></canvas>
+
+        <button
+          id="openAddModalBtn"
+          class="btn-primary px-5 py-3 text-sm sm:text-base whitespace-nowrap shadow-lg shadow-[#00c853]/15"
+        >
+          + Add to Fridge
+        </button>
+      </div>
+    </header>
+
+    <!-- TWO-COLUMN LAYOUT -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN: EXPIRING SOON / FRIDGE QUEUE -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display text-2xl font-semibold text-[#e6edf3]">Expiring Soon</h2>
+            <p class="text-xs text-[#8b9bb0] mt-0.5">Sorted automatically by soonest expiration date</p>
           </div>
+          <!-- Mini Color Legend -->
+          <div class="flex items-center gap-2 text-[11px] text-[#8b9bb0]">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#00c853]"></span>&gt;7d</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#d4e157]"></span>4–7d</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#ffa726]"></span>2–3d</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#ff5252]"></span>Today</span>
+          </div>
+        </div>
+
+        <!-- Queue Cards Container -->
+        <div id="inventoryList" class="flex flex-col gap-3.5">
+          <!-- Cards injected by JS -->
         </div>
       </section>
 
-      <!-- RIGHT: EXPENSES -->
-      <section class="panel">
-        <h2 class="expense-title">Expenses</h2>
-        <form class="entry-form" id="expenseForm">
-          <input type="text" id="expDesc" placeholder="Item (e.g., Soda, Rent, Groceries)" required />
-          <div class="form-row">
-            <input type="number" id="expAmount" step="0.01" min="0.01" placeholder="Amount ($)" required />
-            <input type="date" id="expDate" required />
+      <!-- RIGHT COLUMN: CONTROLS, RESTOCK, HISTORY -->
+      <aside class="lg:col-span-5 flex flex-col gap-6">
+
+        <!-- FILTER & SEARCH CARD -->
+        <section class="card-panel p-5">
+          <h2 class="font-display text-xl font-semibold text-[#e6edf3] mb-3">All Inventory &amp; Filter</h2>
+          <div class="flex flex-col gap-3">
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Search items (e.g., Bananas, Spinach)..."
+              class="input-dark w-full px-3.5 py-2.5 text-sm"
+            />
+            <div class="grid grid-cols-4 gap-2" id="zoneFilterBar">
+              <button type="button" data-zone="All" class="btn-zone active py-2 text-xs sm:text-sm font-medium">All</button>
+              <button type="button" data-zone="Fridge" class="btn-zone py-2 text-xs sm:text-sm font-medium">Fridge</button>
+              <button type="button" data-zone="Freezer" class="btn-zone py-2 text-xs sm:text-sm font-medium">Freezer</button>
+              <button type="button" data-zone="Pantry" class="btn-zone py-2 text-xs sm:text-sm font-medium">Pantry</button>
+            </div>
           </div>
-          <select id="expCategory">
-            <option value="Housing & Utilities">Housing &amp; Utilities</option>
-            <option value="Food & Dining">Food &amp; Dining</option>
-            <option value="Transport">Transport</option>
-            <option value="School & Work">School &amp; Work</option>
-            <option value="Entertainment">Entertainment</option>
-            <option value="Other">Other</option>
-          </select>
-          <button type="submit" class="btn-expense">− Add Expense</button>
-        </form>
-        <ul class="tx-list" id="expenseList"></ul>
-      </section>
+        </section>
+
+        <!-- RESTOCK / ADD AGAIN CARD -->
+        <section class="card-panel p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-display text-xl font-semibold text-[#e6edf3]">Restock / Add Again</h2>
+            <span class="text-xs text-[#8b9bb0]">1-click re-add</span>
+          </div>
+          <div id="templatesList" class="flex flex-wrap gap-2">
+            <!-- Template pills injected by JS -->
+          </div>
+        </section>
+
+        <!-- WASTE VS SAVED HISTORY LOG -->
+        <section class="card-panel p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-display text-xl font-semibold text-[#e6edf3]">Waste vs. Saved</h2>
+            <button
+              id="clearHistoryBtn"
+              class="text-xs text-[#8b9bb0] hover:text-[#e6edf3] transition-colors"
+              title="Clear history log"
+            >
+              Clear log
+            </button>
+          </div>
+          <ul id="historyList" class="flex flex-col gap-2.5 max-h-80 overflow-y-auto pr-1">
+            <!-- History entries injected by JS -->
+          </ul>
+        </section>
+
+      </aside>
     </main>
-  </section>
+  </div>
 
-  <!-- TAB 2: BREAKDOWN -->
-  <section id="breakdownView" class="tab-view">
-    <div class="breakdown-search-bar">
-      <input
-        type="text"
-        id="breakdownSearch"
-        placeholder='Search item or category (e.g., "soda")...'
-      />
-    </div>
-    <div class="breakdown-grid">
-      <section class="panel">
-        <h2 class="income-title">Income by Category</h2>
-        <ul class="agg-list" id="incCatList"></ul>
-      </section>
+  <!-- ADD / EDIT MODAL -->
+  <div
+    id="itemModal"
+    class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50"
+  >
+    <div class="card-panel w-full max-w-md p-6 border border-[#2a394c]">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modalTitle" class="font-display text-2xl font-semibold text-[#e6edf3]">Add to Fridge</h3>
+        <button id="closeModalBtn" class="text-[#8b9bb0] hover:text-[#e6edf3] text-xl leading-none px-2 py-1">&times;</button>
+      </div>
 
-      <section class="panel">
-        <h2 class="expense-title">Expenses by Category</h2>
-        <ul class="agg-list" id="expCatList"></ul>
-      </section>
+      <form id="itemForm" class="flex flex-col gap-4">
+        <input type="hidden" id="editItemId" />
 
-      <section class="panel">
-        <h2 class="income-title">All-Time Income by Item Name</h2>
-        <ul class="agg-list" id="incItemList"></ul>
-      </section>
-
-      <section class="panel">
-        <h2 class="expense-title">All-Time Expenses by Item Name</h2>
-        <ul class="agg-list" id="expItemList"></ul>
-      </section>
-    </div>
-  </section>
-
-  <!-- EDIT MODAL -->
-  <div class="modal-backdrop" id="editModal">
-    <div class="modal">
-      <h3 id="editModalTitle">Edit Entry</h3>
-      <form class="entry-form" id="editForm" style="margin-bottom: 0;">
-        <input type="text" id="editDesc" placeholder="Description" required />
-        <div class="form-row">
-          <input type="number" id="editAmount" step="0.01" min="0.01" placeholder="Amount ($)" required />
-          <input type="date" id="editDate" required />
+        <div>
+          <label for="itemTitle" class="block text-xs uppercase tracking-wider text-[#8b9bb0] mb-1">Item Title</label>
+          <input
+            type="text"
+            id="itemTitle"
+            placeholder="e.g., Bananas, Greek Yogurt"
+            required
+            class="input-dark w-full px-3.5 py-2.5 text-sm"
+          />
         </div>
-        <select id="editCategory"></select>
-        <div class="modal-actions">
-          <button type="button" class="btn-ghost" id="cancelEditBtn">Cancel</button>
-          <button type="submit" class="btn-save">Save Changes</button>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="itemZone" class="block text-xs uppercase tracking-wider text-[#8b9bb0] mb-1">Zone</label>
+            <select id="itemZone" class="input-dark w-full px-3 py-2.5 text-sm">
+              <option value="Fridge">Fridge</option>
+              <option value="Freezer">Freezer</option>
+              <option value="Pantry">Pantry</option>
+            </select>
+          </div>
+          <div>
+            <label for="itemDays" class="block text-xs uppercase tracking-wider text-[#8b9bb0] mb-1">Days Until Expiration</label>
+            <input
+              type="number"
+              id="itemDays"
+              min="-365"
+              max="3650"
+              step="1"
+              placeholder="e.g., 7"
+              required
+              class="input-dark w-full px-3.5 py-2.5 text-sm"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="itemExpDate" class="block text-xs uppercase tracking-wider text-[#8b9bb0] mb-1">Expiration Date (synced automatically)</label>
+          <input
+            type="date"
+            id="itemExpDate"
+            required
+            class="input-dark w-full px-3.5 py-2.5 text-sm"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="itemTotalCost" class="block text-xs uppercase tracking-wider text-[#8b9bb0] mb-1">Total Cost ($)</label>
+            <input
+              type="number"
+              id="itemTotalCost"
+              step="0.01"
+              min="0.01"
+              placeholder="e.g., 2.05"
+              required
+              class="input-dark w-full px-3.5 py-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label for="itemUnits" class="block text-xs uppercase tracking-wider text-[#8b9bb0] mb-1">Total Units</label>
+            <input
+              type="number"
+              id="itemUnits"
+              step="1"
+              min="1"
+              placeholder="e.g., 5"
+              required
+              class="input-dark w-full px-3.5 py-2.5 text-sm"
+            />
+          </div>
+        </div>
+
+        <!-- LIVE COST PER UNIT PREVIEW -->
+        <div class="rounded-lg bg-[#0e131a] border border-[#1e2a38] px-4 py-3 flex items-center justify-between">
+          <span class="text-xs text-[#8b9bb0]">Calculated Cost Per Unit</span>
+          <span id="unitCostPreview" class="font-display text-lg font-semibold text-[#58a6ff]">$0.00 / unit</span>
+        </div>
+
+        <div class="flex gap-3 pt-1">
+          <button
+            type="button"
+            id="cancelModalBtn"
+            class="flex-1 py-2.5 rounded-lg bg-[#0e131a] border border-[#1e2a38] text-[#8b9bb0] hover:text-[#e6edf3] text-sm transition-colors"
+          >
+            Cancel
+          </button>
+          <button type="submit" class="flex-1 btn-primary py-2.5 text-sm">
+            Save Item
+          </button>
         </div>
       </form>
     </div>
   </div>
 
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
   <script>
-    const STORAGE_KEY = 'budget_ledger_entries_v1';
-
-    const INCOME_CATEGORIES = ['Work', 'Side Income', 'Gift / Refund', 'Other'];
-    const EXPENSE_CATEGORIES = [
-      'Housing & Utilities',
-      'Food & Dining',
-      'Transport',
-      'School & Work',
-      'Entertainment',
-      'Other'
-    ];
-
-    let entries = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [
-      { id: 1, type: 'income', desc: 'Sample Paycheck', amount: 850.00, category: 'Work', date: '2026-12-01' },
-      { id: 2, type: 'expense', desc: 'Sample Groceries', amount: 120.50, category: 'Food & Dining', date: '2026-12-03' },
-      { id: 3, type: 'income', desc: 'Sample Survey Payout', amount: 45.00, category: 'Side Income', date: '2026-12-10' },
-      { id: 4, type: 'expense', desc: 'Sample Utilities', amount: 88.25, category: 'Housing & Utilities', date: '2026-12-15' }
-    ];
-
-    let editingId = null;
-
-    // Default date inputs to today
-    const todayStr = new Date().toISOString().split('T')[0];
-    document.getElementById('incDate').value = todayStr;
-    document.getElementById('expDate').value = todayStr;
-
-    const fmtCurrency = (num) =>
-      new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num);
-
-    function saveEntries() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-    }
-
-    // Tabs
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById(btn.dataset.tab).classList.add('active');
-        document.getElementById('dateFilterBar').style.display =
-          btn.dataset.tab === 'dashboardView' ? 'flex' : 'none';
-      });
-    });
-
-    // Charts
-    const commonChartOptions = {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        legend: { labels: { color: '#8b9bb0', font: { family: 'Lora', size: 12 } } },
-        tooltip: {
-          backgroundColor: '#121821',
-          borderColor: '#1e2a38',
-          borderWidth: 1,
-          titleColor: '#e6edf3',
-          bodyColor: '#e6edf3',
-          callbacks: {
-            label: (ctx) => `${ctx.dataset.label}: ${fmtCurrency(ctx.parsed.y)}`
-          }
-        }
-      },
-      scales: {
-        x: {
-          ticks: { color: '#8b9bb0', font: { family: 'Lora', size: 11 } },
-          grid: { color: 'rgba(30, 42, 56, 0.5)' }
-        },
-        y: {
-          ticks: {
-            color: '#8b9bb0',
-            font: { family: 'Lora', size: 11 },
-            callback: (val) => '$' + val
-          },
-          grid: { color: 'rgba(30, 42, 56, 0.5)' }
-        }
-      }
+    // Storage Keys
+    const KEYS = {
+      items: 'krispr_items_v1',
+      history: 'krispr_history_v1',
+      templates: 'krispr_templates_v1'
     };
 
-    const netChart = new Chart(document.getElementById('netChart'), {
-      type: 'line',
-      data: {
-        labels: [],
-        datasets: [{
-          label: 'Net Balance',
-          data: [],
-          borderColor: '#58a6ff',
-          backgroundColor: 'rgba(88, 166, 255, 0.12)',
-          borderWidth: 2.5,
-          tension: 0.25,
-          fill: true,
-          pointRadius: 3
-        }]
-      },
-      options: commonChartOptions
-    });
+    // Date Helpers: Strictly Local Midnight-to-Midnight
+    function getLocalToday() {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    }
 
-    const flowChart = new Chart(document.getElementById('flowChart'), {
-      type: 'line',
-      data: {
-        labels: [],
-        datasets: [
+    function toDateString(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseLocalDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDaysFromToday(days) {
+      const d = getLocalToday();
+      d.setDate(d.getDate() + Number(days));
+      return toDateString(d);
+    }
+
+    function getDaysRemaining(expDateStr) {
+      const today = getLocalToday();
+      const exp = parseLocalDate(expDateStr);
+      const diffMs = exp.getTime() - today.getTime();
+      return Math.round(diffMs / 86400000);
+    }
+
+    const fmtCurrency = (val) =>
+      new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val);
+
+    // Seed Sample Data on First Visit
+    function loadInitialData() {
+      let items = JSON.parse(localStorage.getItem(KEYS.items));
+      let history = JSON.parse(localStorage.getItem(KEYS.history));
+      let templates = JSON.parse(localStorage.getItem(KEYS.templates));
+
+      if (!items || !Array.isArray(items)) {
+        items = [
           {
-            label: 'Income',
-            data: [],
-            borderColor: '#00c853',
-            backgroundColor: 'rgba(0, 200, 83, 0.10)',
-            borderWidth: 2.5,
-            tension: 0.25,
-            fill: true,
-            pointRadius: 3
+            id: 101,
+            title: 'Bananas',
+            zone: 'Fridge',
+            expDate: addDaysFromToday(7),
+            totalCost: 2.05,
+            initialUnits: 5,
+            remainingUnits: 5
           },
           {
-            label: 'Expenses',
-            data: [],
-            borderColor: '#ff5252',
-            backgroundColor: 'rgba(255, 82, 82, 0.10)',
-            borderWidth: 2.5,
-            tension: 0.25,
-            fill: true,
-            pointRadius: 3
+            id: 102,
+            title: 'Greek Yogurt',
+            zone: 'Fridge',
+            expDate: addDaysFromToday(2),
+            totalCost: 5.96,
+            initialUnits: 4,
+            remainingUnits: 4
+          },
+          {
+            id: 103,
+            title: 'Spinach',
+            zone: 'Fridge',
+            expDate: addDaysFromToday(0),
+            totalCost: 3.49,
+            initialUnits: 1,
+            remainingUnits: 1
+          },
+          {
+            id: 104,
+            title: 'Chicken Breast',
+            zone: 'Freezer',
+            expDate: addDaysFromToday(21),
+            totalCost: 9.75,
+            initialUnits: 3,
+            remainingUnits: 3
           }
-        ]
-      },
-      options: commonChartOptions
-    });
-
-    function render() {
-      const incomeList = document.getElementById('incomeList');
-      const expenseList = document.getElementById('expenseList');
-      incomeList.innerHTML = '';
-      expenseList.innerHTML = '';
-
-      // Header totals always reflect ALL entries
-      let totalInc = 0;
-      let totalExp = 0;
-      entries.forEach(e => {
-        if (e.type === 'income') totalInc += e.amount;
-        else totalExp += e.amount;
-      });
-
-      const net = totalInc - totalExp;
-      document.getElementById('totalIncome').textContent = fmtCurrency(totalInc);
-      document.getElementById('totalExpenses').textContent = fmtCurrency(totalExp);
-      const netEl = document.getElementById('netBalance');
-      netEl.textContent = fmtCurrency(net);
-      netEl.style.color = net > 0 ? 'var(--green)' : net < 0 ? 'var(--red)' : 'var(--blue)';
-
-      // Filtered list view if a day is chosen
-      const filterDate = document.getElementById('filterDate').value;
-      const visibleEntries = filterDate
-        ? entries.filter(e => e.date === filterDate)
-        : entries;
-
-      const sortedDesc = [...visibleEntries].sort((a, b) => b.date.localeCompare(a.date));
-      const incomes = sortedDesc.filter(e => e.type === 'income');
-      const expenses = sortedDesc.filter(e => e.type === 'expense');
-
-      if (incomes.length === 0) {
-        incomeList.innerHTML = `<li class="empty-msg">${filterDate ? 'No income on this day.' : 'No income entries yet.'}</li>`;
-      } else {
-        incomes.forEach(item => incomeList.appendChild(createTxElement(item)));
+        ];
+        localStorage.setItem(KEYS.items, JSON.stringify(items));
       }
 
-      if (expenses.length === 0) {
-        expenseList.innerHTML = `<li class="empty-msg">${filterDate ? 'No expenses on this day.' : 'No expense entries yet.'}</li>`;
-      } else {
-        expenses.forEach(item => expenseList.appendChild(createTxElement(item)));
+      if (!history || !Array.isArray(history)) {
+        history = [];
+        localStorage.setItem(KEYS.history, JSON.stringify(history));
       }
 
-      updateCharts();
-      renderBreakdown();
-    }
-
-    function createTxElement(item) {
-      const li = document.createElement('li');
-      li.className = 'tx-item';
-      const sign = item.type === 'income' ? '+' : '−';
-      li.innerHTML = `
-        <div class="tx-info">
-          <div class="tx-desc" title="${item.desc}">${item.desc}</div>
-          <div class="tx-meta">${item.date} · ${item.category}</div>
-        </div>
-        <div class="tx-right">
-          <span class="tx-amount ${item.type}">${sign}${fmtCurrency(item.amount)}</span>
-          <button class="btn-icon btn-edit" title="Edit" onclick="openEditModal(${item.id})">✎</button>
-          <button class="btn-icon btn-delete" title="Delete" onclick="deleteEntry(${item.id})">✕</button>
-        </div>
-      `;
-      return li;
-    }
-
-    function updateCharts() {
-      const byDate = {};
-      entries.forEach(e => {
-        if (!byDate[e.date]) byDate[e.date] = { income: 0, expense: 0 };
-        byDate[e.date][e.type] += e.amount;
-      });
-
-      const dates = Object.keys(byDate).sort();
-      let runningNet = 0;
-      const netData = [];
-      const incData = [];
-      const expData = [];
-
-      dates.forEach(d => {
-        const inc = byDate[d].income;
-        const exp = byDate[d].expense;
-        runningNet += (inc - exp);
-        netData.push(Number(runningNet.toFixed(2)));
-        incData.push(Number(inc.toFixed(2)));
-        expData.push(Number(exp.toFixed(2)));
-      });
-
-      netChart.data.labels = dates;
-      netChart.data.datasets[0].data = netData;
-      netChart.update();
-
-      flowChart.data.labels = dates;
-      flowChart.data.datasets[0].data = incData;
-      flowChart.data.datasets[1].data = expData;
-      flowChart.update();
-    }
-
-    function groupEntries(list, keyFn, query) {
-      const map = {};
-      let grandTotal = 0;
-
-      list.forEach(item => {
-        const { key, label } = keyFn(item);
-        if (!map[key]) {
-          map[key] = { label, total: 0, count: 0, lastDate: item.date };
-        }
-        map[key].total += item.amount;
-        map[key].count += 1;
-        if (item.date > map[key].lastDate) map[key].lastDate = item.date;
-        grandTotal += item.amount;
-      });
-
-      let rows = Object.values(map).sort((a, b) => b.total - a.total);
-      if (query) {
-        rows = rows.filter(r => r.label.toLowerCase().includes(query));
+      if (!templates || !Array.isArray(templates)) {
+        templates = items.map(item => ({
+          title: item.title,
+          zone: item.zone,
+          totalCost: item.totalCost,
+          units: item.initialUnits,
+          shelfLifeDays: Math.max(0, getDaysRemaining(item.expDate))
+        }));
+        localStorage.setItem(KEYS.templates, JSON.stringify(templates));
       }
-      return { rows, grandTotal };
+
+      return { items, history, templates };
     }
 
-    function renderAggList(elId, type, data) {
-      const ul = document.getElementById(elId);
-      ul.innerHTML = '';
+    let state = {
+      ...loadInitialData(),
+      activeZone: 'All',
+      searchQuery: ''
+    };
 
-      if (data.rows.length === 0) {
-        ul.innerHTML = '<li class="empty-msg">No matching entries.</li>';
+    function saveState() {
+      localStorage.setItem(KEYS.items, JSON.stringify(state.items));
+      localStorage.setItem(KEYS.history, JSON.stringify(state.history));
+      localStorage.setItem(KEYS.templates, JSON.stringify(state.templates));
+    }
+
+    function showToast(msg, accent = 'green') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colorClass =
+        accent === 'red'
+          ? 'border-[#ff5252]/60 text-[#ffb3b3]'
+          : accent === 'blue'
+          ? 'border-[#58a6ff]/60 text-[#cbe3ff]'
+          : 'border-[#00c853]/60 text-[#b9f6ca]';
+
+      toast.className = `toast-enter bg-[#121821] border ${colorClass} px-4 py-2.5 rounded-xl text-sm shadow-xl`;
+      toast.textContent = msg;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2400);
+    }
+
+    // Expiration Styling & Copy
+    function getExpirationMeta(days) {
+      if (days < 0) {
+        const ago = Math.abs(days);
+        return {
+          cardClass: 'exp-expired',
+          badgeText: `Expired ${ago} ${ago === 1 ? 'day' : 'days'} ago`,
+          badgeStyle: 'bg-[#d32f2f]/30 text-[#ff8a80] border border-[#d32f2f]/60'
+        };
+      }
+      if (days === 0) {
+        return {
+          cardClass: 'exp-today',
+          badgeText: 'Eat today',
+          badgeStyle: 'bg-[#ff5252]/25 text-[#ff8a80] border border-[#ff5252]/70 font-semibold'
+        };
+      }
+      if (days === 1) {
+        return {
+          cardClass: 'exp-urgent',
+          badgeText: '1 day before expiration',
+          badgeStyle: 'bg-[#ff7043]/20 text-[#ffab91] border border-[#ff7043]/50'
+        };
+      }
+      if (days <= 3) {
+        return {
+          cardClass: 'exp-warning',
+          badgeText: `${days} days before expiration`,
+          badgeStyle: 'bg-[#ffa726]/20 text-[#ffcc80] border border-[#ffa726]/50'
+        };
+      }
+      if (days <= 7) {
+        return {
+          cardClass: 'exp-soon',
+          badgeText: `${days} days before expiration`,
+          badgeStyle: 'bg-[#d4e157]/15 text-[#e6ee9c] border border-[#d4e157]/45'
+        };
+      }
+      return {
+        cardClass: 'exp-safe',
+        badgeText: `${days} days before expiration`,
+        badgeStyle: 'bg-[#00c853]/15 text-[#69f0ae] border border-[#00c853]/40'
+      };
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // Render Header Stats
+    function renderStats() {
+      const fridgeValue = state.items.reduce((sum, item) => {
+        const unitCost = item.totalCost / item.initialUnits;
+        return sum + unitCost * item.remainingUnits;
+      }, 0);
+
+      const consumedValue = state.history
+        .filter(h => h.action === 'ate')
+        .reduce((sum, h) => sum + h.value, 0);
+
+      const wastedValue = state.history
+        .filter(h => h.action === 'tossed')
+        .reduce((sum, h) => sum + h.value, 0);
+
+      const expiringSoonCount = state.items.filter(item => getDaysRemaining(item.expDate) <= 3).length;
+
+      document.getElementById('statFridgeValue').textContent = fmtCurrency(fridgeValue);
+      document.getElementById('statConsumedValue').textContent = fmtCurrency(consumedValue);
+      document.getElementById('statWastedValue').textContent = fmtCurrency(wastedValue);
+      document.getElementById('statExpiringSoon').textContent = expiringSoonCount;
+    }
+
+    // Render Left Column Queue
+    function renderInventory() {
+      const container = document.getElementById('inventoryList');
+      container.innerHTML = '';
+
+      let filtered = state.items.filter(item => {
+        const matchesZone = state.activeZone === 'All' || item.zone === state.activeZone;
+        const matchesQuery = item.title.toLowerCase().includes(state.searchQuery.toLowerCase());
+        return matchesZone && matchesQuery;
+      });
+
+      // Sort by soonest expiration date first
+      filtered.sort((a, b) => getDaysRemaining(a.expDate) - getDaysRemaining(b.expDate));
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="card-panel p-8 text-center text-[#8b9bb0]">
+            <p class="font-display text-lg text-[#e6edf3] mb-1">No items found</p>
+            <p class="text-sm">Try clearing your filter or click <strong>+ Add to Fridge</strong> to log fresh food.</p>
+          </div>
+        `;
         return;
       }
 
-      data.rows.forEach(row => {
-        const pct = data.grandTotal > 0 ? (row.total / data.grandTotal) * 100 : 0;
-        const avg = row.total / row.count;
-        const li = document.createElement('li');
-        li.className = 'agg-item';
-        li.innerHTML = `
-          <div class="agg-top">
-            <span class="agg-name">${row.label}</span>
-            <span class="agg-total ${type}">${fmtCurrency(row.total)}</span>
+      filtered.forEach(item => {
+        const daysLeft = getDaysRemaining(item.expDate);
+        const meta = getExpirationMeta(daysLeft);
+        const unitCost = item.totalCost / item.initialUnits;
+        const remainingValue = unitCost * item.remainingUnits;
+        const pctLeft = Math.max(0, Math.min(100, (item.remainingUnits / item.initialUnits) * 100));
+
+        const card = document.createElement('article');
+        card.className = `${meta.cardClass} border rounded-2xl p-4 sm:p-5 transition-all`;
+
+        card.innerHTML = `
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="font-display text-xl font-semibold text-[#e6edf3]">${escapeHtml(item.title)}</h3>
+                <span class="text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#0e131a]/80 border border-[#1e2a38] text-[#8b9bb0]">
+                  ${escapeHtml(item.zone)}
+                </span>
+              </div>
+              <div class="mt-1.5 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs ${meta.badgeStyle}">
+                ${meta.badgeText}
+              </div>
+            </div>
+
+            <div class="text-right">
+              <div class="font-display text-xl font-semibold text-[#e6edf3]">${fmtCurrency(remainingValue)} <span class="text-xs font-normal text-[#8b9bb0]">left</span></div>
+              <div class="text-xs text-[#8b9bb0]">${fmtCurrency(unitCost)} / unit</div>
+            </div>
           </div>
-          <div class="agg-meta">
-            ${row.count} ${row.count === 1 ? 'entry' : 'entries'} · Avg ${fmtCurrency(avg)} · ${pct.toFixed(1)}% · Last: ${row.lastDate}
+
+          <!-- Progress Bar & Units -->
+          <div class="mb-4">
+            <div class="flex justify-between text-xs text-[#8b9bb0] mb-1">
+              <span>${item.remainingUnits} / ${item.initialUnits} units left</span>
+              <span>Exp: ${item.expDate}</span>
+            </div>
+            <div class="w-full h-1.5 bg-black/35 rounded-full overflow-hidden">
+              <div class="h-full bg-[#58a6ff] rounded-full transition-all" style="width: ${pctLeft}%"></div>
+            </div>
           </div>
-          <div class="bar-track">
-            <div class="bar-fill ${type}" style="width: ${Math.max(pct, 2)}%"></div>
+
+          <!-- Quick Action Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/10">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="sr-only" for="qty-${item.id}">Quantity</label>
+              <input
+                id="qty-${item.id}"
+                type="number"
+                min="1"
+                max="${item.remainingUnits}"
+                value="1"
+                class="input-dark w-14 px-2 py-1.5 text-center text-xs"
+                title="Quantity to eat or toss"
+              />
+              <button
+                type="button"
+                onclick="consumeItem(${item.id}, 'ate')"
+                class="px-3 py-1.5 rounded-lg bg-[#00c853]/20 hover:bg-[#00c853]/30 border border-[#00c853]/50 text-[#69f0ae] text-xs font-medium transition-colors"
+              >
+                Ate
+              </button>
+              <button
+                type="button"
+                onclick="consumeItem(${item.id}, 'tossed')"
+                class="px-3 py-1.5 rounded-lg bg-[#ff5252]/20 hover:bg-[#ff5252]/30 border border-[#ff5252]/50 text-[#ff8a80] text-xs font-medium transition-colors"
+              >
+                Tossed
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                onclick="openEditModal(${item.id})"
+                class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[#8b9bb0] hover:text-[#58a6ff] text-xs transition-colors"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                onclick="deleteItem(${item.id})"
+                class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[#8b9bb0] hover:text-[#ff5252] text-xs transition-colors"
+              >
+                Delete
+              </button>
+            </div>
           </div>
         `;
-        ul.appendChild(li);
+        container.appendChild(card);
       });
     }
 
-    function renderBreakdown() {
-      const query = document.getElementById('breakdownSearch').value.trim().toLowerCase();
-      const incomes = entries.filter(e => e.type === 'income');
-      const expenses = entries.filter(e => e.type === 'expense');
+    // Render Templates for 1-Click Restock
+    function renderTemplates() {
+      const container = document.getElementById('templatesList');
+      container.innerHTML = '';
 
-      const byCat = (item) => ({ key: item.category.toLowerCase(), label: item.category });
-      const byName = (item) => {
-        const clean = item.desc.trim();
-        return { key: clean.toLowerCase(), label: clean };
-      };
+      if (state.templates.length === 0) {
+        container.innerHTML = '<p class="text-xs text-[#8b9bb0] italic">Added items will appear here for quick restocking.</p>';
+        return;
+      }
 
-      renderAggList('incCatList', 'income', groupEntries(incomes, byCat, query));
-      renderAggList('expCatList', 'expense', groupEntries(expenses, byCat, query));
-      renderAggList('incItemList', 'income', groupEntries(incomes, byName, query));
-      renderAggList('expItemList', 'expense', groupEntries(expenses, byName, query));
+      state.templates.forEach((tpl, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'text-left px-3 py-2 rounded-xl bg-[#0e131a] hover:bg-[#182230] border border-[#1e2a38] hover:border-[#58a6ff]/60 transition-all';
+        btn.innerHTML = `
+          <div class="text-xs font-medium text-[#e6edf3]">+ ${escapeHtml(tpl.title)}</div>
+          <div class="text-[11px] text-[#8b9bb0]">${tpl.units}u · ${fmtCurrency(tpl.totalCost)} · ${tpl.shelfLifeDays}d</div>
+        `;
+        btn.addEventListener('click', () => quickRestock(idx));
+        container.appendChild(btn);
+      });
     }
 
-    function addEntry(type, descId, amountId, dateId, catId) {
-      const desc = document.getElementById(descId).value.trim();
-      const amount = parseFloat(document.getElementById(amountId).value);
-      const date = document.getElementById(dateId).value;
-      const category = document.getElementById(catId).value;
+    // Render Waste vs. Saved History Log
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      list.innerHTML = '';
 
-      if (!desc || isNaN(amount) || amount <= 0 || !date) return;
+      if (state.history.length === 0) {
+        list.innerHTML = '<li class="text-xs text-[#8b9bb0] italic py-2">No activity yet. Click "Ate" or "Tossed" on an item to log it.</li>';
+        return;
+      }
 
-      entries.push({ id: Date.now(), type, desc, amount, category, date });
-      saveEntries();
-      render();
-
-      document.getElementById(descId).value = '';
-      document.getElementById(amountId).value = '';
+      state.history.slice(0, 30).forEach(entry => {
+        const isAte = entry.action === 'ate';
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#0e131a] border border-[#1e2a38]';
+        li.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-sm text-[#e6edf3] truncate">
+              <span class="${isAte ? 'text-[#00c853]' : 'text-[#ff5252]'} font-medium">${isAte ? 'Ate' : 'Tossed'}</span>
+              ${entry.qty} &times; ${escapeHtml(entry.title)}
+            </div>
+            <div class="text-[11px] text-[#8b9bb0]">${entry.date}</div>
+          </div>
+          <div class="text-sm font-semibold ${isAte ? 'text-[#00c853]' : 'text-[#ff5252]'} shrink-0">
+            ${fmtCurrency(entry.value)}
+          </div>
+        `;
+        list.appendChild(li);
+      });
     }
 
-    window.deleteEntry = function(id) {
-      entries = entries.filter(e => e.id !== id);
-      saveEntries();
-      render();
+    function renderAll() {
+      renderStats();
+      renderInventory();
+      renderTemplates();
+      renderHistory();
+    }
+
+    // Actions: Consume / Toss
+    window.consumeItem = function(id, action) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+
+      const qtyInput = document.getElementById(`qty-${id}`);
+      let qty = parseInt(qtyInput ? qtyInput.value : '1', 10);
+      if (isNaN(qty) || qty < 1) qty = 1;
+      qty = Math.min(qty, item.remainingUnits);
+
+      const unitCost = item.totalCost / item.initialUnits;
+      const value = unitCost * qty;
+
+      item.remainingUnits -= qty;
+
+      state.history.unshift({
+        id: Date.now(),
+        title: item.title,
+        qty,
+        action,
+        value,
+        date: toDateString(getLocalToday())
+      });
+
+      if (item.remainingUnits <= 0) {
+        state.items = state.items.filter(i => i.id !== id);
+        showToast(
+          action === 'ate'
+            ? `Finished all ${item.title}! Saved ${fmtCurrency(value)}.`
+            : `Tossed remaining ${item.title} (${fmtCurrency(value)}).`,
+          action === 'ate' ? 'green' : 'red'
+        );
+      } else {
+        showToast(
+          action === 'ate'
+            ? `Logged eating ${qty} ${item.title} (${fmtCurrency(value)}).`
+            : `Logged tossing ${qty} ${item.title} (${fmtCurrency(value)}).`,
+          action === 'ate' ? 'green' : 'red'
+        );
+      }
+
+      saveState();
+      renderAll();
     };
+
+    window.deleteItem = function(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      state.items = state.items.filter(i => i.id !== id);
+      saveState();
+      renderAll();
+      showToast(`Removed ${item.title}.`, 'blue');
+    };
+
+    function quickRestock(templateIndex) {
+      const tpl = state.templates[templateIndex];
+      if (!tpl) return;
+      const newItem = {
+        id: Date.now(),
+        title: tpl.title,
+        zone: tpl.zone,
+        expDate: addDaysFromToday(tpl.shelfLifeDays),
+        totalCost: tpl.totalCost,
+        initialUnits: tpl.units,
+        remainingUnits: tpl.units
+      };
+      state.items.push(newItem);
+      saveState();
+      renderAll();
+      showToast(`Restocked ${tpl.title} (${tpl.units} units).`, 'green');
+    }
+
+    function upsertTemplate(item) {
+      const shelfLifeDays = Math.max(0, getDaysRemaining(item.expDate));
+      const key = item.title.trim().toLowerCase();
+      const existing = state.templates.find(t => t.title.trim().toLowerCase() === key);
+      if (existing) {
+        existing.title = item.title;
+        existing.zone = item.zone;
+        existing.totalCost = item.totalCost;
+        existing.units = item.initialUnits;
+        existing.shelfLifeDays = shelfLifeDays;
+      } else {
+        state.templates.unshift({
+          title: item.title,
+          zone: item.zone,
+          totalCost: item.totalCost,
+          units: item.initialUnits,
+          shelfLifeDays
+        });
+      }
+      if (state.templates.length > 10) {
+        state.templates = state.templates.slice(0, 10);
+      }
+    }
+
+    // Modal Logic & Live Calculations
+    const modal = document.getElementById('itemModal');
+    const itemForm = document.getElementById('itemForm');
+    const editItemIdEl = document.getElementById('editItemId');
+    const itemTitleEl = document.getElementById('itemTitle');
+    const itemZoneEl = document.getElementById('itemZone');
+    const itemDaysEl = document.getElementById('itemDays');
+    const itemExpDateEl = document.getElementById('itemExpDate');
+    const itemTotalCostEl = document.getElementById('itemTotalCost');
+    const itemUnitsEl = document.getElementById('itemUnits');
+    const unitCostPreviewEl = document.getElementById('unitCostPreview');
+
+    function updateUnitCostPreview() {
+      const cost = parseFloat(itemTotalCostEl.value);
+      const units = parseInt(itemUnitsEl.value, 10);
+      if (!isNaN(cost) && cost >= 0 && !isNaN(units) && units > 0) {
+        unitCostPreviewEl.textContent = `${fmtCurrency(cost / units)} / unit`;
+      } else {
+        unitCostPreviewEl.textContent = '$0.00 / unit';
+      }
+    }
+
+    itemDaysEl.addEventListener('input', () => {
+      const d = parseInt(itemDaysEl.value, 10);
+      if (!isNaN(d)) {
+        itemExpDateEl.value = addDaysFromToday(d);
+      }
+    });
+
+    itemExpDateEl.addEventListener('change', () => {
+      if (itemExpDateEl.value) {
+        itemDaysEl.value = getDaysRemaining(itemExpDateEl.value);
+      }
+    });
+
+    itemTotalCostEl.addEventListener('input', updateUnitCostPreview);
+    itemUnitsEl.addEventListener('input', updateUnitCostPreview);
+
+    function openAddModal() {
+      document.getElementById('modalTitle').textContent = 'Add to Fridge';
+      editItemIdEl.value = '';
+      itemForm.reset();
+      itemZoneEl.value = 'Fridge';
+      itemDaysEl.value = 7;
+      itemExpDateEl.value = addDaysFromToday(7);
+      updateUnitCostPreview();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => itemTitleEl.focus(), 50);
+    }
 
     window.openEditModal = function(id) {
-      const item = entries.find(e => e.id === id);
+      const item = state.items.find(i => i.id === id);
       if (!item) return;
-      editingId = id;
 
-      document.getElementById('editModalTitle').textContent =
-        item.type === 'income' ? 'Edit Income Entry' : 'Edit Expense Entry';
-      document.getElementById('editDesc').value = item.desc;
-      document.getElementById('editAmount').value = item.amount;
-      document.getElementById('editDate').value = item.date;
-
-      const catSelect = document.getElementById('editCategory');
-      const cats = item.type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
-      catSelect.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
-      catSelect.value = item.category;
-
-      document.getElementById('editModal').classList.add('open');
+      document.getElementById('modalTitle').textContent = 'Edit Item';
+      editItemIdEl.value = item.id;
+      itemTitleEl.value = item.title;
+      itemZoneEl.value = item.zone;
+      itemExpDateEl.value = item.expDate;
+      itemDaysEl.value = getDaysRemaining(item.expDate);
+      itemTotalCostEl.value = item.totalCost.toFixed(2);
+      itemUnitsEl.value = item.remainingUnits;
+      updateUnitCostPreview();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
     };
 
-    function closeEditModal() {
-      editingId = null;
-      document.getElementById('editModal').classList.remove('open');
+    function closeModal() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
     }
 
-    document.getElementById('cancelEditBtn').addEventListener('click', closeEditModal);
-    document.getElementById('editModal').addEventListener('click', (e) => {
-      if (e.target.id === 'editModal') closeEditModal();
+    document.getElementById('openAddModalBtn').addEventListener('click', openAddModal);
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
     });
 
-    document.getElementById('editForm').addEventListener('submit', (e) => {
+    itemForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      if (editingId === null) return;
+      const title = itemTitleEl.value.trim();
+      const zone = itemZoneEl.value;
+      const expDate = itemExpDateEl.value;
+      const totalCost = parseFloat(itemTotalCostEl.value);
+      const units = parseInt(itemUnitsEl.value, 10);
 
-      const item = entries.find(entry => entry.id === editingId);
-      if (!item) return;
+      if (!title || !expDate || isNaN(totalCost) || totalCost <= 0 || isNaN(units) || units < 1) {
+        return;
+      }
 
-      const desc = document.getElementById('editDesc').value.trim();
-      const amount = parseFloat(document.getElementById('editAmount').value);
-      const date = document.getElementById('editDate').value;
-      const category = document.getElementById('editCategory').value;
+      const editId = editItemIdEl.value;
+      if (editId) {
+        const existing = state.items.find(i => i.id === Number(editId));
+        if (existing) {
+          existing.title = title;
+          existing.zone = zone;
+          existing.expDate = expDate;
+          existing.totalCost = totalCost;
+          existing.initialUnits = units;
+          existing.remainingUnits = Math.min(units, Math.max(1, units));
+          upsertTemplate(existing);
+          showToast(`Updated ${title}.`, 'blue');
+        }
+      } else {
+        const newItem = {
+          id: Date.now(),
+          title,
+          zone,
+          expDate,
+          totalCost,
+          initialUnits: units,
+          remainingUnits: units
+        };
+        state.items.push(newItem);
+        upsertTemplate(newItem);
+        showToast(`Added ${title} to ${zone}!`, 'green');
+      }
 
-      if (!desc || isNaN(amount) || amount <= 0 || !date) return;
-
-      item.desc = desc;
-      item.amount = amount;
-      item.date = date;
-      item.category = category;
-
-      saveEntries();
-      closeEditModal();
-      render();
+      saveState();
+      closeModal();
+      renderAll();
     });
 
-    document.getElementById('incomeForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      addEntry('income', 'incDesc', 'incAmount', 'incDate', 'incCategory');
+    // Search & Zone Filter Events
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderInventory();
     });
 
-    document.getElementById('expenseForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      addEntry('expense', 'expDesc', 'expAmount', 'expDate', 'expCategory');
+    document.querySelectorAll('#zoneFilterBar .btn-zone').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#zoneFilterBar .btn-zone').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.activeZone = btn.dataset.zone;
+        renderInventory();
+      });
     });
 
-    document.getElementById('filterDate').addEventListener('change', render);
-    document.getElementById('clearFilterBtn').addEventListener('click', () => {
-      document.getElementById('filterDate').value = '';
-      render();
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      state.history = [];
+      saveState();
+      renderAll();
+      showToast('History log cleared.', 'blue');
     });
-    document.getElementById('breakdownSearch').addEventListener('input', renderBreakdown);
 
-    render();
+    // Initial Render
+    renderAll();
   </script>
 </body>
 </html>
