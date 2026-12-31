@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Budget Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..600;1,400..600&family=Playfair+Display:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-main: #0b0f14;
+      --bg-card: #121821;
+      --bg-input: #0e131a;
+      --border: #1e2a38;
+      --text-main: #e6edf3;
+      --text-muted: #8b9bb0;
+      --green: #00c853;
+      --green-soft: rgba(0, 200, 83, 0.14);
+      --red: #ff5252;
+      --red-soft: rgba(255, 82, 82, 0.14);
+      --blue: #58a6ff;
+      --blue-glow: rgba(88, 166, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Lora', Georgia, serif;
+      background-color: var(--bg-main);
+      background-image: radial-gradient(circle at 50% -20%, var(--blue-glow), transparent 55%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 2rem 1.5rem 3rem;
+    }
+
+    header {
+      max-width: 1400px;
+      margin: 0 auto 1.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 2rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--text-main);
+    }
+
+    .summary-bar {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      text-align: right;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin-top: 0.15rem;
+    }
+
+    .stat-value.income { color: var(--green); }
+    .stat-value.expense { color: var(--red); }
+    .stat-value.net { color: var(--blue); }
+
+    /* 3-Column Layout: Income | Graphs | Expenses */
+    .dashboard {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 320px 1fr 320px;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 1050px) {
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+      .stat {
+        text-align: left;
+      }
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .panel h2 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.25rem;
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .panel h2.income-title { color: var(--green); }
+    .panel h2.expense-title { color: var(--red); }
+    .panel h2.chart-title { color: var(--text-main); }
+
+    /* Forms */
+    .entry-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    input, select, button {
+      font-family: 'Lora', Georgia, serif;
+      font-size: 0.88rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-main);
+      padding: 0.55rem 0.7rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.15);
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      border: none;
+      padding: 0.65rem;
+      margin-top: 0.2rem;
+      transition: opacity 0.2s, transform 0.08s;
+    }
+
+    button:active {
+      transform: scale(0.99);
+    }
+
+    .btn-income {
+      background: var(--green);
+      color: #07120a;
+    }
+
+    .btn-expense {
+      background: var(--red);
+      color: #160707;
+    }
+
+    .btn-income:hover, .btn-expense:hover {
+      opacity: 0.9;
+    }
+
+    /* Transaction Lists */
+    .tx-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      max-height: 520px;
+      overflow-y: auto;
+      padding-right: 0.2rem;
+    }
+
+    .tx-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.65rem 0.75rem;
+      border-radius: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      gap: 0.5rem;
+    }
+
+    .tx-info {
+      min-width: 0;
+    }
+
+    .tx-desc {
+      font-size: 0.9rem;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-meta {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+
+    .tx-right {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-shrink: 0;
+    }
+
+    .tx-amount.income {
+      color: var(--green);
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .tx-amount.expense {
+      color: var(--red);
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .btn-delete {
+      background: transparent;
+      color: var(--text-muted);
+      padding: 0.2rem 0.4rem;
+      font-size: 0.85rem;
+      margin: 0;
+      border-radius: 6px;
+    }
+
+    .btn-delete:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--red);
+    }
+
+    .empty-msg {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-style: italic;
+      text-align: center;
+      padding: 1rem 0;
+    }
+
+    /* Center Graphs */
+    .charts-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      height: 250px;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Budget Ledger</h1>
+      <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 0.25rem;">
+        Simple income &amp; expense tracking with live trendlines
+      </p>
+    </div>
+    <div class="summary-bar">
+      <div class="stat">
+        <div class="stat-label">Total Income</div>
+        <div class="stat-value income" id="totalIncome">$0.00</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Total Expenses</div>
+        <div class="stat-value expense" id="totalExpenses">$0.00</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Net Balance</div>
+        <div class="stat-value net" id="netBalance">$0.00</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="dashboard">
+    <!-- LEFT: INCOME -->
+    <section class="panel">
+      <h2 class="income-title">Income</h2>
+      <form class="entry-form" id="incomeForm">
+        <input type="text" id="incDesc" placeholder="Source (e.g., Paycheck, Refund)" required />
+        <div class="form-row">
+          <input type="number" id="incAmount" step="0.01" min="0.01" placeholder="Amount ($)" required />
+          <input type="date" id="incDate" required />
+        </div>
+        <select id="incCategory">
+          <option value="Work">Work</option>
+          <option value="Side Income">Side Income</option>
+          <option value="Gift / Refund">Gift / Refund</option>
+          <option value="Other">Other</option>
+        </select>
+        <button type="submit" class="btn-income">+ Add Income</button>
+      </form>
+      <ul class="tx-list" id="incomeList"></ul>
+    </section>
+
+    <!-- MIDDLE: LINE GRAPHS -->
+    <section class="charts-col">
+      <div class="panel">
+        <h2 class="chart-title">Cumulative Cash Flow</h2>
+        <div class="chart-wrapper">
+          <canvas id="netChart"></canvas>
+        </div>
+      </div>
+      <div class="panel">
+        <h2 class="chart-title">Income vs. Expenses Over Time</h2>
+        <div class="chart-wrapper">
+          <canvas id="flowChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: EXPENSES -->
+    <section class="panel">
+      <h2 class="expense-title">Expenses</h2>
+      <form class="entry-form" id="expenseForm">
+        <input type="text" id="expDesc" placeholder="Item (e.g., Rent, Groceries)" required />
+        <div class="form-row">
+          <input type="number" id="expAmount" step="0.01" min="0.01" placeholder="Amount ($)" required />
+          <input type="date" id="expDate" required />
+        </div>
+        <select id="expCategory">
+          <option value="Housing & Utilities">Housing &amp; Utilities</option>
+          <option value="Food & Dining">Food &amp; Dining</option>
+          <option value="Transport">Transport</option>
+          <option value="School & Work">School &amp; Work</option>
+          <option value="Entertainment">Entertainment</option>
+          <option value="Other">Other</option>
+        </select>
+        <button type="submit" class="btn-expense">− Add Expense</button>
+      </form>
+      <ul class="tx-list" id="expenseList"></ul>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'budget_ledger_entries_v1';
+
+    let entries = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [
+      { id: 1, type: 'income', desc: 'Sample Paycheck', amount: 850.00, category: 'Work', date: '2026-12-01' },
+      { id: 2, type: 'expense', desc: 'Sample Groceries', amount: 120.50, category: 'Food & Dining', date: '2026-12-03' },
+      { id: 3, type: 'income', desc: 'Sample Survey Payout', amount: 45.00, category: 'Side Income', date: '2026-12-10' },
+      { id: 4, type: 'expense', desc: 'Sample Utilities', amount: 88.25, category: 'Housing & Utilities', date: '2026-12-15' }
+    ];
+
+    // Default date inputs to today
+    const todayStr = new Date().toISOString().split('T')[0];
+    document.getElementById('incDate').value = todayStr;
+    document.getElementById('expDate').value = todayStr;
+
+    const fmtCurrency = (num) =>
+      new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num);
+
+    function saveEntries() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    }
+
+    // Initialize Charts
+    const commonChartOptions = {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          labels: { color: '#8b9bb0', font: { family: 'Lora', size: 12 } }
+        },
+        tooltip: {
+          backgroundColor: '#121821',
+          borderColor: '#1e2a38',
+          borderWidth: 1,
+          titleColor: '#e6edf3',
+          bodyColor: '#e6edf3',
+          callbacks: {
+            label: (ctx) => `${ctx.dataset.label}: ${fmtCurrency(ctx.parsed.y)}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#8b9bb0', font: { family: 'Lora', size: 11 } },
+          grid: { color: 'rgba(30, 42, 56, 0.5)' }
+        },
+        y: {
+          ticks: {
+            color: '#8b9bb0',
+            font: { family: 'Lora', size: 11 },
+            callback: (val) => '$' + val
+          },
+          grid: { color: 'rgba(30, 42, 56, 0.5)' }
+        }
+      }
+    };
+
+    const netChart = new Chart(document.getElementById('netChart'), {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [{
+          label: 'Net Balance',
+          data: [],
+          borderColor: '#58a6ff',
+          backgroundColor: 'rgba(88, 166, 255, 0.12)',
+          borderWidth: 2.5,
+          tension: 0.25,
+          fill: true,
+          pointRadius: 3
+        }]
+      },
+      options: commonChartOptions
+    });
+
+    const flowChart = new Chart(document.getElementById('flowChart'), {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: 'Income',
+            data: [],
+            borderColor: '#00c853',
+            backgroundColor: 'rgba(0, 200, 83, 0.10)',
+            borderWidth: 2.5,
+            tension: 0.25,
+            fill: true,
+            pointRadius: 3
+          },
+          {
+            label: 'Expenses',
+            data: [],
+            borderColor: '#ff5252',
+            backgroundColor: 'rgba(255, 82, 82, 0.10)',
+            borderWidth: 2.5,
+            tension: 0.25,
+            fill: true,
+            pointRadius: 3
+          }
+        ]
+      },
+      options: commonChartOptions
+    });
+
+    function render() {
+      const incomeList = document.getElementById('incomeList');
+      const expenseList = document.getElementById('expenseList');
+      incomeList.innerHTML = '';
+      expenseList.innerHTML = '';
+
+      const sortedDesc = [...entries].sort((a, b) => b.date.localeCompare(a.date));
+      let totalInc = 0;
+      let totalExp = 0;
+
+      const incomes = sortedDesc.filter(e => e.type === 'income');
+      const expenses = sortedDesc.filter(e => e.type === 'expense');
+
+      if (incomes.length === 0) {
+        incomeList.innerHTML = '<li class="empty-msg">No income entries yet.</li>';
+      } else {
+        incomes.forEach(item => {
+          totalInc += item.amount;
+          incomeList.appendChild(createTxElement(item));
+        });
+      }
+
+      if (expenses.length === 0) {
+        expenseList.innerHTML = '<li class="empty-msg">No expense entries yet.</li>';
+      } else {
+        expenses.forEach(item => {
+          totalExp += item.amount;
+          expenseList.appendChild(createTxElement(item));
+        });
+      }
+
+      const net = totalInc - totalExp;
+      document.getElementById('totalIncome').textContent = fmtCurrency(totalInc);
+      document.getElementById('totalExpenses').textContent = fmtCurrency(totalExp);
+      const netEl = document.getElementById('netBalance');
+      netEl.textContent = fmtCurrency(net);
+      netEl.style.color = net > 0 ? 'var(--green)' : net < 0 ? 'var(--red)' : 'var(--blue)';
+
+      updateCharts();
+    }
+
+    function createTxElement(item) {
+      const li = document.createElement('li');
+      li.className = 'tx-item';
+      const sign = item.type === 'income' ? '+' : '−';
+      li.innerHTML = `
+        <div class="tx-info">
+          <div class="tx-desc" title="${item.desc}">${item.desc}</div>
+          <div class="tx-meta">${item.date} · ${item.category}</div>
+        </div>
+        <div class="tx-right">
+          <span class="tx-amount ${item.type}">${sign}${fmtCurrency(item.amount)}</span>
+          <button class="btn-delete" title="Delete" onclick="deleteEntry(${item.id})">✕</button>
+        </div>
+      `;
+      return li;
+    }
+
+    function updateCharts() {
+      const byDate = {};
+      entries.forEach(e => {
+        if (!byDate[e.date]) byDate[e.date] = { income: 0, expense: 0 };
+        byDate[e.date][e.type] += e.amount;
+      });
+
+      const dates = Object.keys(byDate).sort();
+      let runningNet = 0;
+      const netData = [];
+      const incData = [];
+      const expData = [];
+
+      dates.forEach(d => {
+        const inc = byDate[d].income;
+        const exp = byDate[d].expense;
+        runningNet += (inc - exp);
+        netData.push(Number(runningNet.toFixed(2)));
+        incData.push(Number(inc.toFixed(2)));
+        expData.push(Number(exp.toFixed(2)));
+      });
+
+      netChart.data.labels = dates;
+      netChart.data.datasets[0].data = netData;
+      netChart.update();
+
+      flowChart.data.labels = dates;
+      flowChart.data.datasets[0].data = incData;
+      flowChart.data.datasets[1].data = expData;
+      flowChart.update();
+    }
+
+    function addEntry(type, descId, amountId, dateId, catId) {
+      const desc = document.getElementById(descId).value.trim();
+      const amount = parseFloat(document.getElementById(amountId).value);
+      const date = document.getElementById(dateId).value;
+      const category = document.getElementById(catId).value;
+
+      if (!desc || isNaN(amount) || amount <= 0 || !date) return;
+
+      entries.push({ id: Date.now(), type, desc, amount, category, date });
+      saveEntries();
+      render();
+
+      document.getElementById(descId).value = '';
+      document.getElementById(amountId).value = '';
+    }
+
+    window.deleteEntry = function(id) {
+      entries = entries.filter(e => e.id !== id);
+      saveEntries();
+      render();
+    };
+
+    document.getElementById('incomeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      addEntry('income', 'incDesc', 'incAmount', 'incDate', 'incCategory');
+    });
+
+    document.getElementById('expenseForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      addEntry('expense', 'expDesc', 'expAmount', 'expDate', 'expCategory');
+    });
+
+    render();
+  </script>
+</body>
+</html>
